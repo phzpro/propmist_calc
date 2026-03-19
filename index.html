@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Mistura</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #1C1C1C;
+  color: #FF8A00;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+}
+
+.box {
+  background: #121212;
+  padding: 20px;
+  border-radius: 12px;
+  width: 300px;
+  border: 1px solid #FF8A00;
+}
+
+h2 {
+  text-align: center;
+  margin-bottom: 12px;
+  font-size: 18px;
+}
+
+label {
+  font-size: 12px;
+  margin-bottom: 4px;
+  display: block;
+}
+
+.info {
+  font-size: 11px;
+  opacity: 0.7;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: 1fr 70px;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+input, select {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid #FF8A00;
+  background: #1C1C1C;
+  color: #FF8A00;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+select {
+  appearance: none;
+  text-align: center;
+  cursor: pointer;
+}
+
+input::placeholder {
+  color: #ffb866;
+}
+
+button {
+  width: 100%;
+  height: 34px;
+  margin-top: 10px;
+  background: #FF8A00;
+  border: none;
+  border-radius: 6px;
+  color: #1C1C1C;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #e67600;
+}
+
+#resultado {
+  margin-top: 15px;
+}
+
+.card {
+  border: 1px solid #FF8A00;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.total {
+  margin-top: 10px;
+  padding: 10px;
+  border: 2px solid #FF8A00;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+  <h2>Calculadora de Mistura</h2>
+
+  <label>Como você quer calcular?</label>
+  <select id="modo" onchange="alternarModo()">
+    <option value="total">Quero preparar uma quantidade total</option>
+    <option value="base">Tenho apenas o componente A (base)</option>
+  </select>
+
+  <small class="info">
+    Escolha se você já sabe o total da mistura ou se só possui a base.
+  </small>
+
+  <div id="campoTotal">
+    <label>Quantidade (ml ou L)</label>
+    <div class="linha">
+      <input id="total" type="number" placeholder="Ex: 1.5">
+      <select id="unidadeTotal">
+        <option value="ml">ml</option>
+        <option value="l">L</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="campoBase" style="display:none;">
+    <label>Quantidade de base (ml ou L)</label>
+    <div class="linha">
+      <input id="base" type="number" placeholder="Ex: 1">
+      <select id="unidadeBase">
+        <option value="ml">ml</option>
+        <option value="l">L</option>
+      </select>
+    </div>
+  </div>
+
+  <label>Proporção</label>
+  <input id="ratio" type="text" placeholder="Ex: 4:1 ou 6.5:1">
+
+  <button onclick="calcular()">Calcular</button>
+
+  <div id="resultado"></div>
+</div>
+
+<script>
+function alternarModo() {
+  let modo = document.getElementById("modo").value;
+
+  document.getElementById("campoTotal").style.display =
+    modo === "total" ? "block" : "none";
+
+  document.getElementById("campoBase").style.display =
+    modo === "base" ? "block" : "none";
+}
+
+function converterParaMl(valor, unidade) {
+  return unidade === "l" ? valor * 1000 : valor;
+}
+
+function formatar(valorMl) {
+  if (valorMl >= 1000) {
+    return (valorMl / 1000).toFixed(2) + " L";
+  }
+  return valorMl.toFixed(0) + " ml";
+}
+
+function calcular() {
+  let modo = document.getElementById("modo").value;
+  let ratioInput = document.getElementById("ratio").value;
+
+  let partes = ratioInput.split(":").map(p => parseFloat(p.replace(",", ".")));
+
+  if (partes.some(isNaN)) {
+    document.getElementById("resultado").innerHTML = "Proporção inválida.";
+    return;
+  }
+
+  let soma = partes.reduce((a, b) => a + b, 0);
+  let nomes = ["Base (A)", "Endurecedor (B)", "Diluente"];
+
+  let valores = [];
+
+  if (modo === "total") {
+    let total = parseFloat(document.getElementById("total").value);
+    let unidade = document.getElementById("unidadeTotal").value;
+
+    if (!total) {
+      document.getElementById("resultado").innerHTML = "Informe o total.";
+      return;
+    }
+
+    total = converterParaMl(total, unidade);
+    let valorParte = total / soma;
+
+    valores = partes.map(p => p * valorParte);
+
+  } else {
+    let base = parseFloat(document.getElementById("base").value);
+    let unidade = document.getElementById("unidadeBase").value;
+
+    if (!base) {
+      document.getElementById("resultado").innerHTML = "Informe a base.";
+      return;
+    }
+
+    base = converterParaMl(base, unidade);
+    let valorParte = base / partes[0];
+
+    valores = partes.map(p => p * valorParte);
+  }
+
+  let totalFinal = valores.reduce((a, b) => a + b, 0);
+
+  let html = valores.map((v, i) => {
+    let nome = nomes[i] || `Parte ${i+1}`;
+    return `
+      <div class="card">
+        <span>${nome}</span>
+        <strong>${formatar(v)}</strong>
+      </div>
+    `;
+  }).join("");
+
+  html += `
+    <div class="total">
+      Total: ${formatar(totalFinal)}
+    </div>
+  `;
+
+  document.getElementById("resultado").innerHTML = html;
+}
+</script>
+
+</body>
+</html>
